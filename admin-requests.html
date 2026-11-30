@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إدارة الطلبات والتوريد</title>
-    <link rel="manifest" href="manifest.json?v=3">
+    <link rel="manifest" href="manifest.json?v=7">
     <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="مخزن القافلة">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
-    <link rel="apple-touch-icon" href="icon-192.png?v=3">
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7">
+    <link rel="apple-touch-icon" href="icon-192.png?v=7">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=7">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Cairo', sans-serif; background-color: #0f172a; color: #f8fafc; padding: 20px; max-width: 1250px; margin: auto; }
@@ -21,19 +21,22 @@
         .nav-btn:hover, .nav-btn.active { background: #3b82f6; color: #fff; border-color: #60a5fa; }
         .nav-home { background: #2563eb; color: #fff; border-color: #3b82f6; }
         .form-container { background: #1e293b; padding: 20px; border-radius: 20px; border: 1px solid #334155; margin-bottom: 25px; }
+        .auth-guard { max-width: 460px; margin: 50px auto; background: #1e293b; padding: 28px; border-radius: 20px; border: 1px solid #334155; text-align: center; }
         .filter-container { display: flex; gap: 12px; margin-bottom: 15px; flex-wrap: wrap; }
         input, select { padding: 12px; border-radius: 12px; border: 2px solid #334155; background: #0f172a; color: white; font-family: 'Cairo'; width: 100%; box-sizing: border-box; }
-        .btn-refresh { background: #3b82f6; color: white; border: none; padding: 12px 18px; border-radius: 10px; font-weight: bold; cursor: pointer; font-family: 'Cairo'; }
+        .btn-refresh { background: #3b82f6; color: white; border: none; padding: 12px 18px; border-radius: 10px; font-weight: bold; cursor: pointer; font-family: 'Cairo'; text-decoration: none; display: inline-block; }
         .table-container { overflow-x: auto; width: 100%; border-radius: 12px; border: 1px solid #334155; }
         table { width: 100%; border-collapse: collapse; background: #1e293b; font-size: 0.92em; }
         th, td { padding: 11px; text-align: center; border-bottom: 1px solid #334155; white-space: nowrap; }
         th { background: #0f172a; color: #38bdf8; }
         .btn-confirm { background: #10b981; color: white; padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-family: 'Cairo'; font-weight: bold; margin-bottom: 5px; width: 100%; }
+        .btn-stock { background: #2563eb; color: white; padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-family: 'Cairo'; font-weight: bold; margin-bottom: 5px; width: 100%; }
         .btn-delete { background: #ef4444; color: white; padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-family: 'Cairo'; font-weight: bold; width: 100%; }
         .cat-badge { background: #0f172a; padding: 4px 8px; border-radius: 6px; border: 1px solid #334155; }
         .day-badge { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; padding: 3px 8px; border-radius: 6px; border: 1px solid #a855f7; font-size: 0.85em; font-weight: 700; display: inline-block; margin-bottom: 3px; }
         .status-fulfilled { color: #10b981; font-weight: bold; }
         .status-partial { color: #f59e0b; font-weight: bold; }
+        .status-pending { color: #38bdf8; font-weight: bold; }
         .status-rejected { color: #ef4444; font-weight: bold; }
         .link-img { color: #38bdf8; font-weight: bold; text-decoration: underline; }
         .notify-bar { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(16, 185, 129, 0.12); border: 1px solid #10b981; padding: 10px 15px; border-radius: 12px; margin-bottom: 15px; font-size: 0.9em; text-align: center; }
@@ -53,40 +56,50 @@
         <a href="day-officer.html" class="nav-btn">📅 مسؤولين الأيام</a>
     </div>
 
-    <h2 style="color:#38bdf8; margin-bottom:15px;">📋 4. إدارة الطلبات والتوريد</h2>
-    <div class="notify-bar">
-        <span id="notifyStatusText">🔔 نظام الإشعارات والتنبيهات التلقائية نشط (فحص كل 30 ثانية)</span>
+    <div id="authNotice" class="auth-guard" style="display:none;">
+        <h3 style="color:#f59e0b; margin-top:0;">🔒 يلزم تسجيل الدخول كأدمن</h3>
+        <p id="authNoticeMsg" style="color:#cbd5e1; margin-bottom:20px;">يرجى تسجيل الدخول بكلمة مرور الإدارة من الصفحة الرئيسية أولاً.</p>
+        <a href="index.html" class="btn-refresh">🏠 الذهاب للصفحة الرئيسية لتسجيل الدخول</a>
     </div>
-    <div id="newOrderToast" class="toast-alert"></div>
 
-    <div class="form-container">
-        <div class="filter-container">
-            <div style="flex: 1.4; min-width:170px;"><input type="text" id="searchInput" oninput="renderPurchaseTable()" placeholder="بحث بالاسم أو المنتج أو الرقم..."></div>
-            <div style="flex: 1; min-width:150px;">
-                <select id="filterStatus" onchange="renderPurchaseTable()">
-                    <option value="ALL">كل الحالات</option>
-                    <option value="NEED_PURCHASE">المطلوب شراؤه 🛒</option>
-                    <option value="REJECTED">المرفوض ❌</option>
-                </select>
-            </div>
-            <div style="flex: 1; min-width:150px;"><select id="filterCategory" onchange="renderPurchaseTable()"><option value="الكل">كل الأقسام</option></select></div>
-            <div style="flex: 1; min-width:160px;">
-                <select id="filterDay" onchange="renderPurchaseTable()">
-                    <option value="الكل">كل الأيام والجهات</option>
-                </select>
-            </div>
-            <button class="btn-refresh" onclick="refreshAll()" id="refreshBtn">🔄 تحديث البيانات</button>
+    <div id="adminContent" style="display:none;">
+        <h2 style="color:#38bdf8; margin-bottom:15px;">📋 4. إدارة الطلبات والتوريد</h2>
+        <div class="notify-bar">
+            <span id="notifyStatusText">🔔 نظام الإشعارات والتنبيهات التلقائية نشط (فحص كل 30 ثانية)</span>
         </div>
+        <div id="newOrderToast" class="toast-alert"></div>
 
-        <div id="summaryBar" style="margin-bottom:12px; color:#94a3b8; font-weight:600; font-size:0.93em;"></div>
+        <div class="form-container">
+            <div class="filter-container">
+                <div style="flex: 1.4; min-width:170px;"><input type="text" id="searchInput" oninput="renderPurchaseTable()" placeholder="بحث بالاسم أو المنتج أو الرقم..."></div>
+                <div style="flex: 1; min-width:150px;">
+                    <select id="filterStatus" onchange="renderPurchaseTable()">
+                        <option value="ALL">كل الحالات</option>
+                        <option value="PENDING_STOCK">بانتظار تأكيد سحب المخزن 📦</option>
+                        <option value="NEED_PURCHASE">مطلوب شراء الباقي 🛒</option>
+                        <option value="COMPLETED">مكتمل ✅</option>
+                        <option value="REJECTED">المرفوض ❌</option>
+                    </select>
+                </div>
+                <div style="flex: 1; min-width:150px;"><select id="filterCategory" onchange="renderPurchaseTable()"><option value="الكل">كل الأقسام</option></select></div>
+                <div style="flex: 1; min-width:160px;">
+                    <select id="filterDay" onchange="renderPurchaseTable()">
+                        <option value="الكل">كل الأيام والجهات</option>
+                    </select>
+                </div>
+                <button class="btn-refresh" onclick="refreshAll()" id="refreshBtn">🔄 تحديث البيانات</button>
+            </div>
 
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr><th>القسم</th><th>الجهة / اليوم</th><th>الطالب</th><th>الموبايل</th><th>المنتج</th><th>الكمية</th><th>المتاح بالمخزن</th><th>صُرف</th><th>مطلوب شراء</th><th>التاريخ</th><th>الصورة</th><th>الحالة</th><th>الإجراءات</th></tr>
-                </thead>
-                <tbody id="purchaseTableBody"><tr><td colspan="13">⏳ جاري تحميل البيانات...</td></tr></tbody>
-            </table>
+            <div id="summaryBar" style="margin-bottom:12px; color:#94a3b8; font-weight:600; font-size:0.93em;"></div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr><th>القسم</th><th>الجهة / اليوم</th><th>الطالب</th><th>الموبايل</th><th>المنتج</th><th>الكمية المطلوبة</th><th>المتاح بالمخزن</th><th>سحب من المخزن</th><th>مطلوب شراء</th><th>التاريخ</th><th>الصورة</th><th>الحالة</th><th>الإجراءات</th></tr>
+                    </thead>
+                    <tbody id="purchaseTableBody"><tr><td colspan="13">⏳ جاري تحميل البيانات...</td></tr></tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -104,9 +117,12 @@
         const BASE_CATS = (typeof KAFELA_CONFIG !== 'undefined' && KAFELA_CONFIG.defaultCategories)
             || ['اكل', 'اكل الاطفال', 'اكل اطفال', 'اكل خدام', 'مكرونة', 'بلاستيكات', 'العاب', 'ديكور', 'شنطه الانبا ابرام', 'ملابس عروض', 'هدوم عروض', 'هدايا', 'عمل فني', 'عمل خدمي'];
 
-        const activeToken = sessionStorage.getItem('kafela_admin_pass') || sessionStorage.getItem('adminPass') || 'kafela10';
+        const STORAGE_KEYS = ['kafela_admin_pass', 'adminPass'];
+        const activeToken = STORAGE_KEYS.map(k => sessionStorage.getItem(k)).find(Boolean) || '';
+
         let purchaseDataGlobal = [];
         let inventoryDataGlobal = [];
+        let pollTimer = null;
 
         const normAr = t => String(t || '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه');
         const escH = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -126,18 +142,28 @@
             const s = String(row.status || '').trim().toUpperCase();
             const needed = parseFloat(row.purchase_qty_needed) || 0;
             if (s === 'REJECTED' || s === 'CANCELLED') return 'REJECTED';
-            if (s === 'PO_CONFIRMED' || s === 'FULFILLED' || (s !== 'PENDING_APPROVAL' && needed <= 0)) return 'COMPLETED';
+            if (s === 'PENDING_APPROVAL') return 'PENDING_STOCK';
+            if (s === 'PO_CONFIRMED' || s === 'FULFILLED' || needed <= 0) return 'COMPLETED';
             return 'NEED_PURCHASE';
         }
 
+        function requireHomeLogin(msg) {
+            STORAGE_KEYS.forEach(k => sessionStorage.removeItem(k));
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            document.getElementById('adminContent').style.display = 'none';
+            if (msg) document.getElementById('authNoticeMsg').textContent = msg;
+            document.getElementById('authNotice').style.display = 'block';
+        }
+
         async function fetchPurchases() {
-            const r = await fetch(purchaseURL + "?action=track");
+            const r = await fetch(purchaseURL + "?pass=" + encodeURIComponent(activeToken));
             const d = await r.json();
+            if (errMsg(d)) throw new Error(errMsg(d));
             return Array.isArray(d) ? d : [];
         }
 
         async function syncHistory(rows) {
-            if (!historyURL) return;
+            if (!historyURL || !activeToken) return;
             try {
                 const list = (rows || purchaseDataGlobal).slice().sort((a, b) => (a.row || 0) - (b.row || 0));
                 if (!list.length) return;
@@ -165,7 +191,11 @@
                 updateDropdowns();
                 renderPurchaseTable();
                 syncHistory();
-            } catch (error) { console.error(error); }
+            } catch (error) {
+                if (String(error.message).includes('كلمة المرور')) {
+                    requireHomeLogin('انتهت جلسة الدخول أو كلمة المرور غير صحيحة. يرجى تسجيل الدخول من الصفحة الرئيسية.');
+                }
+            }
         }
 
         async function refreshAll() {
@@ -210,10 +240,11 @@
                 return matchStatus && matchCat && matchDay && matchSearch;
             });
 
+            const pendingStockCount = filteredData.filter(r => normalizeOrderStatus(r) === 'PENDING_STOCK').length;
             const needCount = filteredData.filter(r => normalizeOrderStatus(r) === 'NEED_PURCHASE').length;
             const rejCount = filteredData.filter(r => normalizeOrderStatus(r) === 'REJECTED').length;
             document.getElementById('summaryBar').textContent =
-                `الكل: ${filteredData.length} طلب — المطلوب شراؤه: ${needCount} | المرفوض: ${rejCount}`;
+                `الكل: ${filteredData.length} طلب — بانتظار تأكيد سحب المخزن: ${pendingStockCount} | مطلوب شراء الباقي: ${needCount} | المرفوض: ${rejCount}`;
 
             if (!filteredData || filteredData.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="13">لا توجد طلبات مطابقة للتصفية الحالية.</td></tr>';
@@ -224,12 +255,14 @@
                 let statusClass = '', statusText = '';
                 const { day, cleanName } = extractDayInfo(row);
                 let cat = row.category || '-', item = row.item || '-';
-                let reqQty = parseFloat(row.requested_qty) || 0, unit = row.unit || '', fulfilled = parseFloat(row.fulfilled_from_stock) || 0;
+                let reqQty = parseFloat(row.requested_qty) || 0, unit = row.unit || '';
+                let fulfilled = parseFloat(row.fulfilled_from_stock) || 0;
                 let needed = parseFloat(row.purchase_qty_needed) || 0;
 
                 const rawStatus = String(row.status || '').trim().toUpperCase();
                 const isPending = rawStatus === 'PENDING_APPROVAL';
                 const isDone = rawStatus === 'PO_CONFIRMED';
+                const isFulfilled = rawStatus === 'FULFILLED';
                 const isRejected = rawStatus === 'REJECTED' || rawStatus === 'CANCELLED';
 
                 const stockItem = inventoryDataGlobal.find(i => i.sheet === row.category && normAr(i.item) === normAr(row.item))
@@ -239,26 +272,38 @@
                 let stockHtml = '<span style="color:#94a3b8">غير موجود</span>';
 
                 if (stockItem) {
-                    rem = parseFloat(stockItem.remaining) || 0;
+                    rem = Math.max(0, parseFloat(stockItem.remaining) || 0);
                     const color = rem <= 0 ? '#ef4444' : (isPending && rem < reqQty ? '#f59e0b' : '#10b981');
                     stockHtml = `<span style="color:${color}; font-weight:bold;">${escH(rem)} ${escH(stockItem.unit || unit)}</span>`;
                 }
+
+                // حساب الكمية المتاحة للسحب الفعلي في المرحلة الأولى
+                const liveCanDeduct = isPending ? Math.min(rem, reqQty) : fulfilled;
+                const liveWillNeedToBuy = isPending ? Math.max(0, reqQty - liveCanDeduct) : needed;
 
                 if (isRejected) {
                     statusClass = 'status-rejected';
                     statusText = 'المرفوض ❌';
                 } else if (isPending) {
-                    statusClass = 'status-partial';
-                    statusText = needed > 0 ? 'بانتظار التأكيد ⏳' : 'بانتظار التوريد ⏳';
+                    if (liveCanDeduct > 0 && liveWillNeedToBuy > 0) {
+                        statusClass = 'status-pending';
+                        statusText = `1️⃣ بانتظار تأكيد سحب (${liveCanDeduct}) من المخزن`;
+                    } else if (liveCanDeduct > 0) {
+                        statusClass = 'status-pending';
+                        statusText = 'بانتظار تأكيد سحب المخزن 📦';
+                    } else {
+                        statusClass = 'status-partial';
+                        statusText = 'بانتظار اعتماد الشراء ⏳';
+                    }
                 } else if (isDone) {
                     statusClass = 'status-fulfilled';
-                    statusText = 'تم الشراء ✅';
-                } else if (needed > 0) {
-                    statusClass = 'status-partial';
-                    statusText = 'المطلوب شراؤه 🛒';
-                } else {
+                    statusText = 'تم السحب والشراء ✅';
+                } else if (isFulfilled || needed <= 0) {
                     statusClass = 'status-fulfilled';
-                    statusText = 'صُرف من المخزن ✅';
+                    statusText = 'تم السحب من المخزن ✅';
+                } else {
+                    statusClass = 'status-partial';
+                    statusText = `2️⃣ تم سحب المخزن — مطلوب شراء (${needed})`;
                 }
 
                 let supplyBtn = '';
@@ -266,17 +311,24 @@
 
                 if (!isRejected) {
                     if (isPending) {
-                        if (rem > 0) supplyBtn = `<button class="btn-confirm" style="background:#3b82f6;" onclick="approveRequest(${row.row}, this)">📦 سحب من المخزن</button>`;
-                        else supplyBtn = `<button class="btn-confirm" onclick="approveRequest(${row.row}, this)">🛒 شراء (اعتماد)</button>`;
+                        if (liveCanDeduct > 0) {
+                            supplyBtn = `<button class="btn-stock" onclick="approveRequest(${row.row}, ${liveCanDeduct}, ${liveWillNeedToBuy}, '${escH(unit)}', this)">📦 تأكيد سحب (${liveCanDeduct}) من المخزن</button>`;
+                        } else {
+                            supplyBtn = `<button class="btn-confirm" onclick="approveRequest(${row.row}, 0, ${reqQty}, '${escH(unit)}', this)">🛒 اعتماد للشراء (${reqQty})</button>`;
+                        }
                         rejectBtn = `<button class="btn-delete" onclick="deletePurchaseRecord(${row.row}, this)">❌ رفض / إلغاء</button>`;
-                    } else if (needed > 0 && !isDone) {
-                        supplyBtn = `<button class="btn-confirm" onclick="confirmPurchaseOrder(${row.row}, this)">✅ تأكيد الشراء</button>`;
+                    } else if (needed > 0 && !isDone && !isFulfilled) {
+                        supplyBtn = `<button class="btn-confirm" onclick="confirmPurchaseOrder(${row.row}, ${needed}, '${escH(unit)}', this)">✅ تأكيد شراء الباقي (${needed})</button>`;
                         rejectBtn = `<button class="btn-delete" onclick="deletePurchaseRecord(${row.row}, this)">❌ رفض / إلغاء</button>`;
                     }
                 }
 
-                const actionHtml = (supplyBtn || rejectBtn) ? `<div style="min-width:125px;">${supplyBtn}${rejectBtn}</div>` : '-';
+                const actionHtml = (supplyBtn || rejectBtn) ? `<div style="min-width:165px;">${supplyBtn}${rejectBtn}</div>` : '-';
                 const imgCell = (row.image && String(row.image).startsWith('http')) ? `<a href="${escH(row.image)}" target="_blank" class="link-img">عرض 🖼️</a>` : '-';
+
+                const stockColDisplay = isPending
+                    ? `<span style="color:#94a3b8;">${liveCanDeduct} ${escH(unit)} (معلّق)</span>`
+                    : `${fulfilled} ${escH(unit)}`;
 
                 tbody.innerHTML += `<tr>
                     <td><span class="cat-badge">${escH(cat)}</span></td>
@@ -286,8 +338,8 @@
                     <td style="font-weight:bold;">${escH(item)}</td>
                     <td>${reqQty} ${escH(unit)}</td>
                     <td>${stockHtml}</td>
-                    <td>${fulfilled} ${escH(unit)}</td>
-                    <td style="font-weight: bold; color: ${needed > 0 && !isRejected ? '#ef4444' : '#f8fafc'};">${needed > 0 ? needed + ' ' + escH(unit) : '0'}</td>
+                    <td>${stockColDisplay}</td>
+                    <td style="font-weight: bold; color: ${liveWillNeedToBuy > 0 && !isRejected ? '#ef4444' : '#f8fafc'};">${liveWillNeedToBuy > 0 ? liveWillNeedToBuy + ' ' + escH(unit) : '0'}</td>
                     <td>${escH(row.date)}</td>
                     <td>${imgCell}</td>
                     <td class="${statusClass}">${statusText}</td>
@@ -296,32 +348,42 @@
             });
         }
 
-        async function approveRequest(rowNum, btn) {
-            if (!confirm('سيتم تطبيق خصم الكميات أو اعتماد الطلب للشراء الآن، هل أنت متأكد؟')) return;
+        async function approveRequest(rowNum, canDeduct, remainToBuy, unit, btn) {
+            const msg = canDeduct > 0
+                ? (remainToBuy > 0
+                    ? `تأكيد سحب (${canDeduct} ${unit}) من المخزن الآن؟\nبعدها سيظهر لك زر تأكيد شراء الباقي (${remainToBuy} ${unit}).`
+                    : `تأكيد سحب الكمية كاملة (${canDeduct} ${unit}) من المخزن؟`)
+                : `المخزن فارغ من هذا الصنف. اعتماد الطلب لشراء (${remainToBuy} ${unit})؟`;
+
+            if (!confirm(msg)) return;
             let originalText = btn.innerText; btn.innerText = '⏳'; btn.disabled = true;
             try {
                 const r = await (await fetch(purchaseURL, {
                     method: 'POST',
-                    body: JSON.stringify({ action: 'approve', row: rowNum }),
+                    body: JSON.stringify({ action: 'approve', row: rowNum, pass: activeToken }),
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' }
                 })).json();
                 if (errMsg(r)) { alert('⚠️ ' + errMsg(r)); btn.innerText = originalText; btn.disabled = false; return; }
-                alert('✅ تم تنفيذ العملية بنجاح!');
+                if (r.remainingToBuy > 0) {
+                    alert(`✅ تم سحب (${r.deducted} ${unit}) من المخزن.\nالخطوة التالية: اضغط على زر «تأكيد شراء الباقي (${r.remainingToBuy} ${unit})» عند الشراء.`);
+                } else {
+                    alert('✅ تم تأكيد السحب من المخزن بنجاح!');
+                }
                 await refreshAll();
             } catch (e) { alert('⚠️ حدث خطأ!'); btn.innerText = originalText; btn.disabled = false; }
         }
 
-        async function confirmPurchaseOrder(rowNum, btn) {
-            if (!confirm('📦 تأكيد: هل تم الشراء وتوريد الصنف؟')) return;
+        async function confirmPurchaseOrder(rowNum, neededQty, unit, btn) {
+            if (!confirm(`📦 تأكيد شراء الكمية الباقية (${neededQty} ${unit}) وتوريدها؟`)) return;
             let originalText = btn.innerText; btn.innerText = '⏳'; btn.disabled = true;
             try {
                 const r = await (await fetch(purchaseURL, {
                     method: 'POST',
-                    body: JSON.stringify({ action: 'confirmAndAdd', row: rowNum }),
+                    body: JSON.stringify({ action: 'confirmAndAdd', row: rowNum, pass: activeToken }),
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' }
                 })).json();
                 if (errMsg(r)) { alert('⚠️ ' + errMsg(r)); btn.innerText = originalText; btn.disabled = false; return; }
-                alert('✅ تم التأكيد والتحديث!');
+                alert('✅ تم تأكيد شراء الكمية الباقية وتحديث المخزن!');
                 await refreshAll();
             } catch (e) { alert('⚠️ حدث خطأ!'); btn.innerText = originalText; btn.disabled = false; }
         }
@@ -332,7 +394,7 @@
             try {
                 const rj = await (await fetch(purchaseURL, {
                     method: 'POST',
-                    body: JSON.stringify({ action: 'reject', row: rowNum }),
+                    body: JSON.stringify({ action: 'reject', row: rowNum, pass: activeToken }),
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' }
                 })).json();
                 if (errMsg(rj)) { alert('⚠️ ' + errMsg(rj)); btn.innerText = originalText; btn.disabled = false; return; }
@@ -396,7 +458,7 @@
             const maxRow = latestList.reduce((m, r) => Math.max(m, parseInt(r.row) || 0), 0);
             if (lastKnownCount !== null && (latestList.length > lastKnownCount || maxRow > lastKnownMaxRow)) {
                 const newest = latestList[0];
-                const itemDesc = newest ? `${newest.item} (${newest.requested_qty || newest.purchase_qty_needed || ''} ${newest.unit || ''}) - ${extractDayInfo(newest).cleanName}` : 'يوجد طلب مشتريات جديد';
+                const itemDesc = newest ? `${newest.item} (${newest.requested_qty || newest.purchase_qty_needed || ''} ${newest.unit || ''}) - ${extractDayInfo(newest).cleanName}` : 'يوجد طلب جديد';
                 playAlertSound();
                 showInAppToast('🛒 وصل طلب جديد للمخزن!', itemDesc);
                 sendSystemNotification('🛒 طلب جديد - مخزن القافلة', itemDesc);
@@ -405,16 +467,20 @@
             lastKnownMaxRow = maxRow;
         }
 
-        setInterval(async () => {
-            try {
-                const fresh = await fetchPurchases();
-                const reversed = fresh.slice().reverse();
-                checkForNewOrdersAndNotify(reversed);
-                purchaseDataGlobal = reversed;
-                updateDropdowns();
-                renderPurchaseTable();
-            } catch (e) {}
-        }, 30000);
+        function startPolling() {
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = setInterval(async () => {
+                if (!activeToken) return;
+                try {
+                    const fresh = await fetchPurchases();
+                    const reversed = fresh.slice().reverse();
+                    checkForNewOrdersAndNotify(reversed);
+                    purchaseDataGlobal = reversed;
+                    updateDropdowns();
+                    renderPurchaseTable();
+                } catch (e) {}
+            }, 30000);
+        }
 
         document.addEventListener('click', function autoRequestPerm() {
             if ('Notification' in window && Notification.permission === 'default') {
@@ -427,7 +493,16 @@
             }
         }, { once: true });
 
-        refreshAll();
+        window.addEventListener('DOMContentLoaded', async () => {
+            if (!activeToken) {
+                requireHomeLogin();
+                return;
+            }
+            document.getElementById('adminContent').style.display = 'block';
+            await refreshAll();
+            startPolling();
+        });
+
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -436,5 +511,3 @@
     </script>
 </body>
 </html>
-
-
