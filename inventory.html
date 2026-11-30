@@ -13,7 +13,8 @@
         .nav-home { background: #2563eb; color: #fff; border-color: #3b82f6; }
         .card { background: #1e293b; padding: 25px; border-radius: 20px; border: 1px solid #334155; margin-bottom: 25px; }
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        @media(max-width:768px){ .grid { grid-template-columns: 1fr; } }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1.4fr 0.8fr; gap: 20px; }
+        @media(max-width:768px){ .grid, .grid-3 { grid-template-columns: 1fr; } }
         label { font-weight: 600; color: #38bdf8; margin-bottom: 8px; display: block; }
         select, input { width: 100%; padding: 12px; border: 2px solid #334155; border-radius: 12px; background: #0f172a; color: #fff; font-family: 'Cairo'; box-sizing: border-box; }
         .btn-group { display: flex; gap: 15px; margin-top: 20px; }
@@ -46,9 +47,23 @@
 
     <div class="card">
         <h3>🔄 تسجيل حركة سريعة (وارد / منصرف)</h3>
-        <div class="grid">
-            <div><label>اختر الصنف:</label><select id="itemSelect"><option value="">⏳ جاري التحميل...</option></select></div>
-            <div><label>الكمية المراد تعديلها:</label><input type="number" id="amountInput" value="1" min="0.1" step="0.1"></div>
+        <div class="grid-3">
+            <div>
+                <label>1. اختر القسم:</label>
+                <select id="quickCategorySelect" onchange="populateQuickItems()">
+                    <option value="">⏳ جاري التحميل...</option>
+                </select>
+            </div>
+            <div>
+                <label>2. اختر الصنف:</label>
+                <select id="itemSelect">
+                    <option value="">-- اختر القسم أولاً --</option>
+                </select>
+            </div>
+            <div>
+                <label>3. الكمية المراد تعديلها:</label>
+                <input type="number" id="amountInput" value="1" min="0.1" step="0.1">
+            </div>
         </div>
         <div class="btn-group">
             <button onclick="updateInventoryQty('add')" class="btn-add" id="addBtn">📥 إضافة (وارد)</button>
@@ -88,32 +103,37 @@
             return r.json();
         }
 
-        async function loadInventoryData() {
-            const tbody = document.getElementById('invTableBody');
-            tbody.innerHTML = '<tr><td colspan="7">⏳ جاري التحميل...</td></tr>';
-            try {
-                const res = await fetch(inventoryURL);
-                inventoryDataGlobal = await res.json();
+        function populateQuickItems() {
+            const selectedCat = document.getElementById('quickCategorySelect').value;
+            const itemSelect = document.getElementById('itemSelect');
+            const prevItemVal = itemSelect.value;
 
-                const invCategoryFilter = document.getElementById('invCategoryFilter');
-                const itemSelect = document.getElementById('itemSelect'); 
-                
-                invCategoryFilter.innerHTML = '<option value="الكل">عرض كل الأقسام</option>';
-                itemSelect.innerHTML = '<option value="" disabled selected>-- اختر الصنف --</option>';
-                
-                const categories = new Set();
+            const filteredItems = selectedCat && selectedCat !== 'الكل'
+                ? inventoryDataGlobal.filter(item => item.sheet === selectedCat)
+                : inventoryDataGlobal;
+
+            if (!filteredItems.length) {
+                itemSelect.innerHTML = '<option value="" disabled selected>-- لا توجد أصناف في هذا القسم --</option>';
+                return;
+            }
+
+            itemSelect.innerHTML = '<option value="" disabled selected>-- اختر الصنف --</option>';
+
+            if (selectedCat && selectedCat !== 'الكل') {
+                filteredItems.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = `${item.sheet}|${item.item}`;
+                    const statusTag = (parseFloat(item.remaining) || 0) <= 0 ? ' [نفد الرصيد]' : '';
+                    option.textContent = `${item.item} — (المتاح: ${item.remaining} ${item.unit})${statusTag}`;
+                    itemSelect.appendChild(option);
+                });
+            } else {
                 const groupedData = {};
-
-                inventoryDataGlobal.forEach(item => {
+                filteredItems.forEach(item => {
                     if (item.sheet) {
-                        categories.add(item.sheet);
                         groupedData[item.sheet] = groupedData[item.sheet] || [];
                         groupedData[item.sheet].push(item);
                     }
-                });
-
-                categories.forEach(cat => {
-                    invCategoryFilter.innerHTML += `<option value="${escH(cat)}">${escH(cat)}</option>`;
                 });
 
                 for (let sheetName in groupedData) {
@@ -122,12 +142,52 @@
                     groupedData[sheetName].forEach(item => {
                         let option = document.createElement('option');
                         option.value = `${item.sheet}|${item.item}`;
-                        option.textContent = `${item.item} — (المتاح: ${item.remaining} ${item.unit})`;
+                        const statusTag = (parseFloat(item.remaining) || 0) <= 0 ? ' [نفد الرصيد]' : '';
+                        option.textContent = `${item.item} — (المتاح: ${item.remaining} ${item.unit})${statusTag}`;
                         optGroup.appendChild(option);
                     });
                     itemSelect.appendChild(optGroup);
                 }
+            }
 
+            if (prevItemVal && [...itemSelect.options].some(o => o.value === prevItemVal)) {
+                itemSelect.value = prevItemVal;
+            }
+        }
+
+        async function loadInventoryData() {
+            const tbody = document.getElementById('invTableBody');
+            tbody.innerHTML = '<tr><td colspan="7">⏳ جاري التحميل...</td></tr>';
+            try {
+                const res = await fetch(inventoryURL);
+                inventoryDataGlobal = await res.json();
+
+                const invCategoryFilter = document.getElementById('invCategoryFilter');
+                const quickCategorySelect = document.getElementById('quickCategorySelect');
+                const prevQuickCat = quickCategorySelect.value;
+                const prevTableCat = invCategoryFilter.value;
+
+                invCategoryFilter.innerHTML = '<option value="الكل">عرض كل الأقسام</option>';
+                quickCategorySelect.innerHTML = '<option value="" disabled selected>-- اختر القسم --</option><option value="الكل">📂 كل الأقسام</option>';
+
+                const categories = new Set();
+                inventoryDataGlobal.forEach(item => {
+                    if (item.sheet) categories.add(item.sheet);
+                });
+
+                categories.forEach(cat => {
+                    invCategoryFilter.innerHTML += `<option value="${escH(cat)}">${escH(cat)}</option>`;
+                    quickCategorySelect.innerHTML += `<option value="${escH(cat)}">${escH(cat)}</option>`;
+                });
+
+                if (prevQuickCat && (prevQuickCat === 'الكل' || categories.has(prevQuickCat))) {
+                    quickCategorySelect.value = prevQuickCat;
+                }
+                if (prevTableCat && (prevTableCat === 'الكل' || categories.has(prevTableCat))) {
+                    invCategoryFilter.value = prevTableCat;
+                }
+
+                populateQuickItems();
                 filterInventoryTable();
             } catch (e) {
                 console.error(e);
@@ -176,7 +236,7 @@
 
         async function updateInventoryQty(action) {
             const selectVal = document.getElementById('itemSelect').value;
-            if (!selectVal) return alert("يرجى اختيار الصنف أولاً!");
+            if (!selectVal) return alert("يرجى اختيار القسم والصنف أولاً!");
             const [sheet, item] = selectVal.split('|');
             let amount = parseFloat(document.getElementById('amountInput').value) || 0;
             if (amount <= 0) return alert("يرجى إدخال كمية صحيحة!");
