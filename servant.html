@@ -27,6 +27,7 @@
         .btn-add { background: #3b82f6; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-family: 'Cairo'; width: 100%; margin-top: 15px; transition: 0.3s; }
         .btn-add:hover { background: #2563eb; }
         .btn-submit { width: 100%; padding: 16px; background: linear-gradient(135deg, #2563eb, #10b981); color: white; font-size: 1.1em; font-weight: bold; border: none; border-radius: 12px; cursor: pointer; font-family: 'Cairo'; margin-top: 15px; }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
         .table-container { overflow-x: auto; width: 100%; border-radius: 10px; border: 1px solid #334155; }
         table { width: 100%; border-collapse: collapse; background: #0f172a; }
         th, td { padding: 10px; text-align: center; border-bottom: 1px solid #334155; }
@@ -55,20 +56,26 @@
     <div class="card">
         <h3>👤 بيانات الخادم الأساسية</h3>
         <div class="grid">
-            <div><label>اسم الخادم:</label><input type="text" id="sName" placeholder="الاسم الثلاثي..." required></div>
-            <div><label>رقم التواصل:</label><input type="tel" id="sPhone" placeholder="رقم الموبايل..." required></div>
+            <div><label>اسم الخادم:</label><input type="text" id="sName" placeholder="الاسم الثلاثي..." oninput="saveServantData()" required></div>
+            <div><label>رقم التواصل:</label><input type="tel" id="sPhone" placeholder="رقم الموبايل..." oninput="saveServantData()" required></div>
             <div>
                 <label>اليوم / الجهة التابع لها الطلب:</label>
-                <select id="sTargetDay">
+                <select id="sTargetDay" onchange="onTargetDayChange()">
                     <option value="عام">طلب عام</option>
-                    <option value="مسؤول اليوم التحضيري">مسؤول اليوم التحضيري</option>
+                    <option value="اليوم التحضيري">اليوم التحضيري</option>
                     <option value="اليوم الأول">اليوم الأول</option>
                     <option value="اليوم الثاني">اليوم الثاني</option>
                     <option value="اليوم الثالث">اليوم الثالث</option>
                     <option value="الأكل">الأكل</option>
                     <option value="المعرض">المعرض</option>
-                    <option value="مسابقات الأهالي">مسابقات الأهالي</option>
+                    <option value="مسابقات أهالي">مسابقات أهالي</option>
+                    <option value="عروض">عروض</option>
+                    <option value="ديكور">ديكور</option>
+                    <option value="حاجة تانية">حاجة تانية</option>
                 </select>
+                <div id="customDayWrap" style="display:none; margin-top:10px;">
+                    <input type="text" id="customTargetDay" placeholder="اكتب اسم اليوم أو الجهة..." oninput="saveServantData()">
+                </div>
             </div>
         </div>
     </div>
@@ -84,7 +91,7 @@
             </div>
             <div>
                 <label>اسم المنتج:</label>
-                <input type="text" id="item" list="itemList" placeholder="اكتب أو اختر المنتج..." oninput="onItemInput()">
+                <input type="text" id="item" list="itemList" placeholder="اكتب أو اختر المنتج..." oninput="onItemInput()" autocomplete="off">
                 <datalist id="itemList"></datalist>
                 <div class="hint info" id="stockHint">⏳ جاري تحميل أصناف المخزن...</div>
             </div>
@@ -117,15 +124,19 @@
         <button onclick="sendOrder()" class="btn-submit" id="sendBtn">🚀 إرسال الطلب بالكامل للإدارة</button>
     </div>
 
+    <script src="config.js" onerror="void 0"></script>
     <script>
-        const inventoryURL = 'https://script.google.com/macros/s/AKfycbzMZ-4vIawAyFXmcBHsxUauSXIBLD7w27UoFUFuoR0U21nolJgbEAwLNWyAPwPcdAeG0w/exec';
-                const purchaseURL = 'https://script.google.com/macros/s/AKfycbwZOLwntroP8_uXGI2j2z3sGKagwxr3F14MJiIaUF5f6Hly6D0BkosGuo8pJzuv1uZraw/exec';
+        const inventoryURL = (typeof KAFELA_CONFIG !== 'undefined' && KAFELA_CONFIG.inventoryURL)
+            || 'https://script.google.com/macros/s/AKfycbzMZ-4vIawAyFXmcBHsxUauSXIBLD7w27UoFUFuoR0U21nolJgbEAwLNWyAPwPcdAeG0w/exec';
+        const purchaseURL = (typeof KAFELA_CONFIG !== 'undefined' && KAFELA_CONFIG.purchaseURL)
+            || 'https://script.google.com/macros/s/AKfycbw4wrb5C9VF7jsFpKoaeymPu8Rf7Wpr1JHcCjuUDPxfg2zDixJ2t7e8Yq9vvGpL2TaS_Q/exec';
 
-        
         let invData = [], cart = [];
-        const DEFAULT_CATS = ['العاب','اكل خدام','شنطه الانبا ابرام','ديكور','عمل فني','عمل خدمي', 'بلاستيكات', 'اكل'];
-        
-        // دوال المساعدة لتنظيف النصوص والمقارنة باللغة العربية
+        const DEFAULT_CATS = (typeof KAFELA_CONFIG !== 'undefined' && KAFELA_CONFIG.defaultCategories)
+            || ['اكل', 'اكل الاطفال', 'اكل اطفال', 'اكل خدام', 'مكرونة', 'بلاستيكات', 'العاب', 'ديكور', 'شنطه الانبا ابرام', 'ملابس عروض', 'هدوم عروض', 'هدايا', 'عمل فني', 'عمل خدمي'];
+        const IGNORED_SHEETS = (typeof KAFELA_CONFIG !== 'undefined' && KAFELA_CONFIG.ignoredSheets)
+            || ['Sheet5', 'Sheet6', 'أرشيف_الطلبات', 'المشتريات'];
+
         const norm = t => String(t || '').trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
         const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -135,6 +146,51 @@
         const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split('T')[0];
         dateInput.value = localDate; dateInput.min = localDate;
 
+        // تعبئة قائمة الأيام والجهات من ملف config.js الموحد إن وُجد
+        if (typeof fillDaysDropdown === 'function') {
+            fillDaysDropdown('sTargetDay', { includeAll: true, allValue: 'عام', allLabel: 'طلب عام', includeOther: true });
+        }
+
+        function getResolvedTargetDay() {
+            let val = document.getElementById('sTargetDay').value.trim();
+            if (val === 'حاجة تانية') {
+                const custom = document.getElementById('customTargetDay').value.trim();
+                val = custom || 'عام';
+            }
+            return val;
+        }
+
+        function onTargetDayChange() {
+            const isOther = document.getElementById('sTargetDay').value === 'حاجة تانية';
+            document.getElementById('customDayWrap').style.display = isOther ? 'block' : 'none';
+            saveServantData();
+        }
+
+        function saveServantData() {
+            try {
+                localStorage.setItem('kafela_servant_info', JSON.stringify({
+                    name: document.getElementById('sName').value,
+                    phone: document.getElementById('sPhone').value,
+                    day: document.getElementById('sTargetDay').value,
+                    customDay: document.getElementById('customTargetDay').value
+                }));
+            } catch (e) {}
+        }
+
+        function loadServantData() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('kafela_servant_info') || '{}');
+                if (saved.name) document.getElementById('sName').value = saved.name;
+                if (saved.phone) document.getElementById('sPhone').value = saved.phone;
+                const daySel = document.getElementById('sTargetDay');
+                if (saved.day && [...daySel.options].some(o => o.value === saved.day)) {
+                    daySel.value = saved.day;
+                }
+                if (saved.customDay) document.getElementById('customTargetDay').value = saved.customDay;
+                document.getElementById('customDayWrap').style.display = daySel.value === 'حاجة تانية' ? 'block' : 'none';
+            } catch (e) {}
+        }
+
         function addOption(select, value) {
             if (value && ![...select.options].some(o => o.value === value)) {
                 const o = document.createElement('option'); o.value = value; o.textContent = value; select.appendChild(o);
@@ -142,15 +198,17 @@
         }
 
         async function init() {
+            loadServantData();
             const catSel = document.getElementById('cat');
-            DEFAULT_CATS.forEach(c => addOption(catSel, c)); // وضع الأقسام الافتراضية
+            DEFAULT_CATS.forEach(c => addOption(catSel, c));
 
             try {
                 const data = await (await fetch(inventoryURL)).json();
-                invData = Array.isArray(data) ? data.filter(i => i.sheet && i.item) : [];
+                invData = Array.isArray(data)
+                    ? data.filter(i => i.sheet && i.item && !IGNORED_SHEETS.includes(String(i.sheet).trim()))
+                    : [];
                 
-                // إضافة الأقسام من السيرفر إن وجدت أقسام أخرى
-                const cats = new Set(invData.map(i => i.sheet).filter(Boolean));
+                const cats = new Set(invData.map(i => String(i.sheet).trim()).filter(Boolean));
                 cats.forEach(c => addOption(catSel, c));
                 
                 document.getElementById('stockHint').textContent = 'اختر منتجاً من المخزن ليظهر قسمه ووحدته تلقائياً، أو اكتب منتجاً جديداً.';
@@ -160,28 +218,28 @@
             }
         }
 
-        // تحديث القائمة المنسدلة بناءً على القسم المختار
         function updateItems() {
             const cat = document.getElementById('cat').value;
             const dl = document.getElementById('itemList');
             dl.innerHTML = '';
-            invData.filter(i => i.sheet === cat).forEach(i => dl.innerHTML += `<option value="${esc(i.item)}">`);
+            const list = cat ? invData.filter(i => i.sheet === cat) : invData;
+            list.forEach(i => dl.innerHTML += `<option value="${esc(i.item)}">`);
         }
 
-        // إيجاد العنصر الحالي في قاعدة البيانات (لتفعيل الذكاء في الاستكمال)
         function currentItem() {
             const name = norm(document.getElementById('item').value);
             const cat = document.getElementById('cat').value;
+            if (!name) return null;
             const m = invData.filter(i => norm(i.item) === name);
             return m.find(i => i.sheet === cat) || m[0] || null;
         }
 
-        // بمجرد كتابة الخادم لاسم منتج، يتعرف عليه النظام ويكمل باقي البيانات
         function onItemInput() {
             const it = currentItem();
             if (it) {
+                addOption(document.getElementById('cat'), it.sheet);
                 document.getElementById('cat').value = it.sheet;
-                updateItems(); // تحديث الداتاليست
+                updateItems();
                 const u = document.getElementById('unit');
                 addOption(u, it.unit); 
                 u.value = it.unit;
@@ -189,7 +247,6 @@
             updateHint();
         }
 
-        // التحديث اللحظي للرسالة (الـ Hint) وحساب الرصيد مقارنة بالطلب
         function updateHint() {
             const hint = document.getElementById('stockHint');
             const itemName = document.getElementById('item').value.trim();
@@ -240,7 +297,6 @@
 
             cart.push({ category, item, qty, unit, date, imageBase64: b64, mimeType: mType, imageName: iName });
             
-            // تفريغ المدخلات بعد الإضافة للسلة لتجهيزها لمنتج جديد
             document.getElementById('item').value = '';
             document.getElementById('qty').value = '';
             document.getElementById('img').value = '';
@@ -263,14 +319,13 @@
         async function sendOrder() {
             const name = document.getElementById('sName').value.trim();
             const phone = document.getElementById('sPhone').value.trim();
-            const targetDay = document.getElementById('sTargetDay') ? document.getElementById('sTargetDay').value : 'عام';
+            const targetDay = getResolvedTargetDay();
             if(!name || !phone) return alert('أدخل اسم الخادم ورقم التواصل بالأعلى أولاً!');
 
             const btn = document.getElementById('sendBtn');
             btn.disabled = true; btn.innerText = '⏳ جاري إرسال الطلبات...';
 
             let successCount = 0;
-            const sentItems = [];
             try {
                 for(let p of cart) {
                     const formattedRequester = targetDay && targetDay !== 'عام' ? `[${targetDay}] ${name}` : name;
@@ -287,7 +342,6 @@
                     const result = await res.json();
                     if(result && (result.status === 'success' || result.fulfilled !== undefined)) {
                         successCount++;
-                        sentItems.push(p);
                     }
                 }
                 
